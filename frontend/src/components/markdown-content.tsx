@@ -11,10 +11,9 @@ interface MarkdownContentProps {
 }
 
 export function MarkdownContent({ content, className }: MarkdownContentProps) {
-  console.log("de",content);
   return (
     <div className={className ?? "markdown-body text-sm leading-relaxed"}>
-      <ReactMarkdown remarkPlugins={[remarkGfm,remarkBreaks]} rehypePlugins={[rehypeHighlight]}>
+      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} rehypePlugins={[rehypeHighlight]}>
         {content}
       </ReactMarkdown>
     </div>

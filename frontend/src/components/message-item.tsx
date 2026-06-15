@@ -10,7 +10,6 @@ interface MessageItemProps {
 
 export function MessageItem({ message }: MessageItemProps) {
   const isUser = message.role === "user";
-console.log(message);
   return (
     <div
       className={clsx(

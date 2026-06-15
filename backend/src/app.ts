@@ -7,6 +7,7 @@ import { logger } from "./lib/logger.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { v1Router } from "./routes/v1/index.js";
+import { v2Router } from "./routes/v2/index.js";
 
 export function createApp() {
   const app = express();
@@ -27,7 +28,16 @@ export function createApp() {
   );
 
   app.use(healthRouter);
-  app.use("/api/v1", v1Router);
+  app.use("/api/:version", (req, res, next) => {
+    const version = req.params.version;
+    if (version === "v1") {
+      return v1Router(req, res, next);
+    }
+    if (version === "v2") {
+      return v2Router(req, res, next);
+    }
+    return next();
+  });
 
   app.use(notFoundHandler);
   app.use(errorHandler);

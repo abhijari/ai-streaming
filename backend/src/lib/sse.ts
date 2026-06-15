@@ -32,6 +32,9 @@ export function sendSseEvent(res: Response, payload: SseEvent): void {
     res.write(`data: ${line}\n`);
   }
   res.write("\n");
+
+  const flush = (res as Response & { flush?: () => void }).flush;
+  flush?.call(res);
 }
 
 export function endSse(res: Response): void {

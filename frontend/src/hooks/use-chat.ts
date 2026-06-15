@@ -114,8 +114,10 @@ export function useChat() {
           trimmed,
           {
             onToken: ({ content: token }) => {
+
               setMessages((prev) => {
                 const without = prev.filter((m) => m.id !== STREAMING_ID);
+
                 return [
                   ...without,
                   {

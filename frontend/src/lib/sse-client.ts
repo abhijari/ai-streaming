@@ -1,4 +1,4 @@
-import { API_V1 } from "./config";
+import { API_V1, API_V2 } from "./config";
 import type { SseDoneEvent, SseErrorEvent, SseTokenEvent } from "@/types/chat";
 
 export type StreamChatHandlers = {
@@ -68,6 +68,7 @@ export async function streamChat(
     if (done) break;
 
     buffer += decoder.decode(value, { stream: true });
+
     const blocks = buffer.split("\n\n");
     buffer = blocks.pop() ?? "";
 

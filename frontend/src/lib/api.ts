@@ -1,4 +1,4 @@
-import { API_V1 } from "./config";
+import { API_V1, API_V2 } from "./config";
 import type { Conversation, Message } from "@/types/chat";
 
 type ApiResponse<T> = {

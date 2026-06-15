@@ -14,11 +14,14 @@
     "db:studio": "prisma studio"
   },
   "dependencies": {
+    "@google/generative-ai": "^0.24.1",
     "@prisma/client": "^6.8.2",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
+    "groq-sdk": "^1.2.1",
     "helmet": "^8.1.0",
+    "openai": "^6.42.0",
     "pino": "^9.6.0",
     "pino-http": "^10.4.0",
     "zod": "^3.25.28"

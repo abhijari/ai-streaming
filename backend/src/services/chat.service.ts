@@ -2,7 +2,7 @@ import { MessageRole } from "@prisma/client";
 import { env } from "../config/env.js";
 import { AppError } from "../middleware/error-handler.js";
 import { prisma } from "../lib/prisma.js";
-import { mockTokenStream } from "./mock-stream.js";
+import { aiStreamResponse } from "./ai-model-stream.js";
 
 export async function ensureDefaultUser() {
   return prisma.user.upsert({
@@ -71,10 +71,17 @@ export async function* streamChatResponse(
     },
   });
 
+  const history = await prisma.message.findMany({
+    where: { conversationId },
+    orderBy: { createdAt: "asc" },
+  });
+  const historyMessages = history.map((m) => ({ role: m.role, content: m.content }));
   let assistantContent = "";
-  for await (const token of mockTokenStream()) {
-    assistantContent = token;
-    yield { type: "token", content: token };
+
+  for await (const token of aiStreamResponse(userMessage, historyMessages)) {
+    console.log("Token:", token);
+    assistantContent += token;
+    yield { type: "token", content: assistantContent };
   }
 
   const saved = await prisma.message.create({
