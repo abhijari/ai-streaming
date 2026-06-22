@@ -1,5 +1,5 @@
-import { API_V1, API_V2 } from "./config";
-import type { Conversation, Message } from "@/types/chat";
+import { API_V1 } from "./config";
+import type { Conversation, Message, ProviderInfo } from "@/types/chat";
 
 type ApiResponse<T> = {
   success: boolean;
@@ -34,4 +34,9 @@ export async function fetchMessages(conversationId: string): Promise<Message[]> 
     cache: "no-store",
   });
   return handleResponse<Message[]>(res);
+}
+
+export async function fetchProviders(): Promise<ProviderInfo[]> {
+  const res = await fetch(`${API_V1}/providers`, { cache: "no-store" });
+  return handleResponse<ProviderInfo[]>(res);
 }

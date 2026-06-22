@@ -1,5 +1,15 @@
-import { API_V1, API_V2 } from "./config";
-import type { SseDoneEvent, SseErrorEvent, SseTokenEvent } from "@/types/chat";
+import { API_V1 } from "./config";
+import type {
+  ProviderName,
+  SseDoneEvent,
+  SseErrorEvent,
+  SseTokenEvent,
+} from "@/types/chat";
+
+export type StreamChatOptions = {
+  provider?: ProviderName;
+  model?: string;
+};
 
 export type StreamChatHandlers = {
   onStart?: (conversationId: string) => void;
@@ -32,6 +42,7 @@ export async function streamChat(
   message: string,
   handlers: StreamChatHandlers,
   signal?: AbortSignal,
+  options: StreamChatOptions = {},
 ): Promise<void> {
   const res = await fetch(`${API_V1}/chat`, {
     method: "POST",
@@ -39,7 +50,12 @@ export async function streamChat(
       "Content-Type": "application/json",
       Accept: "text/event-stream",
     },
-    body: JSON.stringify({ conversationId, message }),
+    body: JSON.stringify({
+      conversationId,
+      message,
+      ...(options.provider ? { provider: options.provider } : {}),
+      ...(options.model ? { model: options.model } : {}),
+    }),
     signal,
   });
 

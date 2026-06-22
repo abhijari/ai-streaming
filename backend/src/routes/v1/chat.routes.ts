@@ -9,7 +9,7 @@ export const chatRouter = Router();
 
 chatRouter.post("/chat", validate(chatBodySchema), async (req, res, next) => {
   try {
-    const { conversationId, message } = req.body;
+    const { conversationId, message, provider, model } = req.body;
 
     initSse(res);
 
@@ -18,7 +18,10 @@ chatRouter.post("/chat", validate(chatBodySchema), async (req, res, next) => {
       data: { conversationId },
     });
 
-    for await (const chunk of streamChatResponse(conversationId, message)) {
+    for await (const chunk of streamChatResponse(conversationId, message, {
+      provider,
+      model,
+    })) {
       if (chunk.type === "token") {
         sendSseEvent(res, {
           event: "token",
@@ -30,6 +33,9 @@ chatRouter.post("/chat", validate(chatBodySchema), async (req, res, next) => {
           data: {
             messageId: chunk.messageId,
             content: chunk.content,
+            provider: chunk.provider,
+            model: chunk.model,
+            usage: chunk.usage,
           },
         });
       }

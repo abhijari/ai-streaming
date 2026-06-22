@@ -5,9 +5,10 @@ import {
   createConversation,
   fetchConversations,
   fetchMessages,
+  fetchProviders,
 } from "@/lib/api";
 import { streamChat } from "@/lib/sse-client";
-import type { ChatMessage, Conversation } from "@/types/chat";
+import type { ChatMessage, Conversation, ProviderInfo, ProviderName } from "@/types/chat";
 
 const STREAMING_ID = "streaming-assistant";
 
@@ -17,11 +18,27 @@ export function useChat() {
     null,
   );
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [providers, setProviders] = useState<ProviderInfo[]>([]);
+  const [selectedProvider, setSelectedProvider] = useState<ProviderName | null>(null);
+  const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [isLoadingConversations, setIsLoadingConversations] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  const loadProviders = useCallback(async () => {
+    try {
+      const data = await fetchProviders();
+      setProviders(data);
+      if (data[0]) {
+        setSelectedProvider((current) => current ?? data[0].name);
+        setSelectedModel((current) => current ?? data[0].defaultModel);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load providers");
+    }
+  }, []);
 
   const loadConversations = useCallback(async () => {
     setIsLoadingConversations(true);
@@ -40,8 +57,9 @@ export function useChat() {
   }, [activeConversationId]);
 
   useEffect(() => {
+    loadProviders();
     loadConversations();
-  }, [loadConversations]);
+  }, [loadProviders, loadConversations]);
 
   const loadMessages = useCallback(async (conversationId: string) => {
     setIsLoadingMessages(true);
@@ -54,6 +72,17 @@ export function useChat() {
           role: m.role,
           content: m.content,
           createdAt: m.createdAt,
+          provider: m.provider ?? undefined,
+          model: m.model ?? undefined,
+          usage:
+            m.promptTokens != null
+              ? {
+                  promptTokens: m.promptTokens,
+                  completionTokens: m.completionTokens ?? 0,
+                  totalTokens: m.totalTokens ?? 0,
+                  cost: m.cost ?? 0,
+                }
+              : undefined,
         })),
       );
     } catch (e) {
@@ -90,9 +119,22 @@ export function useChat() {
     setError(null);
   }, [isStreaming]);
 
+  const handleProviderChange = useCallback(
+    (provider: ProviderName) => {
+      const info = providers.find((entry) => entry.name === provider);
+      setSelectedProvider(provider);
+      setSelectedModel(info?.defaultModel ?? null);
+    },
+    [providers],
+  );
+
   const sendMessage = useCallback(
     async (content: string) => {
       if (!activeConversationId || !content.trim() || isStreaming) return;
+      if (!selectedProvider || !selectedModel) {
+        setError("Select a model before sending a message");
+        return;
+      }
 
       const trimmed = content.trim();
       setError(null);
@@ -114,7 +156,6 @@ export function useChat() {
           trimmed,
           {
             onToken: ({ content: token }) => {
-
               setMessages((prev) => {
                 const without = prev.filter((m) => m.id !== STREAMING_ID);
 
@@ -129,7 +170,7 @@ export function useChat() {
                 ];
               });
             },
-            onDone: ({ messageId, content: finalContent }) => {
+            onDone: ({ messageId, content: finalContent, provider, model, usage }) => {
               setMessages((prev) => {
                 const without = prev.filter((m) => m.id !== STREAMING_ID);
                 return [
@@ -138,6 +179,9 @@ export function useChat() {
                     id: messageId,
                     role: "assistant",
                     content: finalContent,
+                    provider,
+                    model,
+                    usage,
                   },
                 ];
               });
@@ -148,6 +192,10 @@ export function useChat() {
             },
           },
           abortRef.current.signal,
+          {
+            provider: selectedProvider,
+            model: selectedModel,
+          },
         );
       } catch (e) {
         if ((e as Error).name !== "AbortError") {
@@ -159,13 +207,19 @@ export function useChat() {
         abortRef.current = null;
       }
     },
-    [activeConversationId, isStreaming],
+    [activeConversationId, isStreaming, selectedProvider, selectedModel],
   );
+
+  const activeProvider = providers.find((entry) => entry.name === selectedProvider);
 
   return {
     conversations,
     activeConversationId,
     messages,
+    providers,
+    selectedProvider,
+    selectedModel,
+    activeProvider,
     isLoadingConversations,
     isLoadingMessages,
     isStreaming,
@@ -173,6 +227,8 @@ export function useChat() {
     setError,
     handleNewConversation,
     handleSelectConversation,
+    handleProviderChange,
+    setSelectedModel,
     sendMessage,
     refreshConversations: loadConversations,
   };

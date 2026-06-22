@@ -2,6 +2,7 @@
 
 import { useAutoScroll } from "@/hooks/use-auto-scroll";
 import { useChat } from "@/hooks/use-chat";
+import type { ProviderName } from "@/types/chat";
 import { ConversationSidebar } from "./conversation-sidebar";
 import { MessageInput } from "./message-input";
 import { MessageList } from "./message-list";
@@ -11,6 +12,10 @@ export function ChatInterface() {
     conversations,
     activeConversationId,
     messages,
+    providers,
+    selectedProvider,
+    selectedModel,
+    activeProvider,
     isLoadingConversations,
     isLoadingMessages,
     isStreaming,
@@ -18,13 +23,16 @@ export function ChatInterface() {
     setError,
     handleNewConversation,
     handleSelectConversation,
+    handleProviderChange,
+    setSelectedModel,
     sendMessage,
   } = useChat();
 
   const scrollDeps = messages.map((m) => m.content + m.id).join("|") + isStreaming;
   const { ref: listRef } = useAutoScroll<HTMLDivElement>([scrollDeps]);
 
-  const inputDisabled = isStreaming || !activeConversationId || isLoadingMessages;
+  const inputDisabled =
+    isStreaming || !activeConversationId || isLoadingMessages || !selectedProvider;
 
   return (
     <div className="flex h-dvh flex-col md:flex-row">
@@ -39,12 +47,47 @@ export function ChatInterface() {
       </div>
 
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 md:hidden">
-          <span className="text-sm font-semibold">Chat</span>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+          <span className="text-sm font-semibold md:hidden">Chat</span>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
+              Provider
+              <select
+                value={selectedProvider ?? ""}
+                onChange={(e) => handleProviderChange(e.target.value as ProviderName)}
+                disabled={isStreaming || providers.length === 0}
+                className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-sm text-[var(--foreground)]"
+              >
+                {providers.map((provider) => (
+                  <option key={provider.name} value={provider.name}>
+                    {provider.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
+              Model
+              <select
+                value={selectedModel ?? ""}
+                onChange={(e) => setSelectedModel(e.target.value)}
+                disabled={isStreaming || !activeProvider}
+                className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-sm text-[var(--foreground)]"
+              >
+                {activeProvider?.models.map((model) => (
+                  <option key={model} value={model}>
+                    {model}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
           <button
             type="button"
             onClick={handleNewConversation}
-            className="text-xs text-[var(--accent-hover)]"
+            className="text-xs text-[var(--accent-hover)] md:hidden"
           >
             New chat
           </button>
@@ -90,7 +133,7 @@ export function ChatInterface() {
               placeholder={
                 isStreaming
                   ? "Waiting for response…"
-                  : "Ask anything (mocked stream)…"
+                  : "Ask anything…"
               }
             />
           </>
