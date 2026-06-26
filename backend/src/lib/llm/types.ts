@@ -2,7 +2,9 @@ export type ChatRole = "system" | "user" | "assistant";
 
 export interface ChatMessage {
   role: ChatRole;
-  content: string;
+  content: string | null;
+  tool_call_id?: string | null;
+  tool_calls?: any | null;
 }
 
 export interface TokenUsage {
@@ -14,7 +16,8 @@ export interface TokenUsage {
 
 export type StreamChunk =
   | { type: "token"; content: string }
-  | { type: "usage"; usage: TokenUsage };
+  | { type: "usage"; usage: TokenUsage }
+  | { type: "tool"; toolName: string; toolInput: any; toolOutput: any, tool_call_id: string, toolCalls: any[] };
 
 export interface StreamChatParams {
   messages: ChatMessage[];

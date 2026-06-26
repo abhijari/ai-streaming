@@ -43,6 +43,7 @@ chatRouter.post("/chat", validate(chatBodySchema), async (req, res, next) => {
 
     endSse(res);
   } catch (error) {
+    console.error("Error in /chat route:", error);
     if (res.headersSent) {
       const message =
         error instanceof AppError ? error.message : "Stream interrupted";

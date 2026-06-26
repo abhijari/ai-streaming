@@ -77,11 +77,11 @@ export function useChat() {
           usage:
             m.promptTokens != null
               ? {
-                  promptTokens: m.promptTokens,
-                  completionTokens: m.completionTokens ?? 0,
-                  totalTokens: m.totalTokens ?? 0,
-                  cost: m.cost ?? 0,
-                }
+                promptTokens: m.promptTokens,
+                completionTokens: m.completionTokens ?? 0,
+                totalTokens: m.totalTokens ?? 0,
+                cost: m.cost ?? 0,
+              }
               : undefined,
         })),
       );
@@ -198,6 +198,7 @@ export function useChat() {
           },
         );
       } catch (e) {
+        console.error("Error during streaming:", e);
         if ((e as Error).name !== "AbortError") {
           setError(e instanceof Error ? e.message : "Failed to send message");
           setMessages((prev) => prev.filter((m) => m.id !== STREAMING_ID));

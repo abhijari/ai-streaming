@@ -98,10 +98,16 @@ export async function* streamChatResponse(
     orderBy: { createdAt: "asc" },
   });
 
+
   const messages = history.map((m) => ({
     role: m.role as ChatRole,
-    content: m.content,
+    content: m.content || "",
+    ...(m.tool_call_id ? { tool_call_id: m.tool_call_id } : {}),
+    ...(m.toolCalls ? { tool_calls: m.toolCalls } : {}),
   }));
+
+  console.log("History messages:", messages);
+
 
   const providerName = resolveProvider(options.provider);
   const model = resolveModel(providerName, options.model);
@@ -109,20 +115,65 @@ export async function* streamChatResponse(
 
   let assistantContent = "";
   let usage: TokenUsage | null = null;
-
+  let role: MessageRole = MessageRole.assistant;
+  let tool_call_id: string | null = null;
+  let toolCalls: any[] = [];
   for await (const chunk of provider.streamChat({ messages, model })) {
     if (chunk.type === "token") {
       assistantContent += chunk.content;
       yield { type: "token", content: assistantContent };
+    } else if (chunk.type === "tool") {
+      tool_call_id = chunk.tool_call_id;
+      toolCalls = chunk.toolCalls;
+      yield {
+        type: "token",
+        content: chunk.toolOutput,
+      };
+      assistantContent += chunk.toolOutput;
     } else {
       usage = chunk.usage;
     }
   }
 
+  if (tool_call_id) {
+    await prisma.message.create({
+      data: {
+        conversationId,
+        role: role,
+        content: null,
+        provider: providerName,
+        model,
+        promptTokens: usage?.promptTokens ?? 0,
+        completionTokens: usage?.completionTokens ?? 0,
+        totalTokens: usage?.totalTokens ?? 0,
+        cost: usage?.cost ?? 0,
+        toolCalls: toolCalls,
+      },
+    })
+
+    await prisma.message.create({
+      data: {
+        conversationId,
+        role: 'tool',
+        content: assistantContent,
+        provider: providerName,
+        model,
+        promptTokens: usage?.promptTokens ?? 0,
+        completionTokens: usage?.completionTokens ?? 0,
+        totalTokens: usage?.totalTokens ?? 0,
+        cost: usage?.cost ?? 0,
+        tool_call_id: tool_call_id,
+      },
+    })
+
+
+  }
+
+
   const saved = await prisma.message.create({
     data: {
       conversationId,
-      role: MessageRole.assistant,
+      role: role,
       content: assistantContent,
       provider: providerName,
       model,
